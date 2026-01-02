@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Idle Station Manager</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      background-color: #0b0f19;
+      --panel: rgba(20, 26, 45, 0.92);
+      --accent: #66f5ff;
+      --accent-2: #f9b5ff;
+      --text: #e7f0ff;
+      --muted: #98a4c6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at top, rgba(102, 245, 255, 0.18), transparent 55%),
+        radial-gradient(circle at 20% 30%, rgba(249, 181, 255, 0.15), transparent 50%),
+        #070a12;
+      color: var(--text);
+    }
+
+    .game-shell {
+      position: relative;
+      width: min(1200px, 96vw);
+      height: min(760px, 92vh);
+      background: linear-gradient(140deg, rgba(12, 18, 34, 0.95), rgba(13, 18, 30, 0.88)),
+        url("data:image/svg+xml,%3Csvg width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='160' height='160' fill='%23070a12'/%3E%3Cg fill='none' stroke='%23141c33' stroke-width='2'%3E%3Cpath d='M0 80h160M80 0v160'/%3E%3Cpath d='M40 0v160M120 0v160M0 40h160M0 120h160'/%3E%3C/g%3E%3C/svg%3E");
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 30px 80px rgba(5, 9, 22, 0.8);
+      display: grid;
+      grid-template-columns: 260px 1fr 260px;
+      grid-template-rows: auto 1fr auto;
+      gap: 16px;
+      padding: 24px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border-radius: 20px;
+      padding: 18px 20px;
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(102, 245, 255, 0.15);
+      box-shadow: 0 15px 30px rgba(5, 8, 20, 0.6);
+    }
+
+    .top-bar {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .leaderboard {
+      justify-self: start;
+      min-width: 230px;
+    }
+
+    .leaderboard h3 {
+      font-size: 0.95rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .leaderboard ol {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      font-size: 0.92rem;
+    }
+
+    .leaderboard li {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+    }
+
+    .game-title {
+      text-align: center;
+      font-size: 1.6rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .menu-panel {
+      justify-self: end;
+      min-width: 240px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .menu-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hamburger {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid rgba(102, 245, 255, 0.3);
+      background: rgba(10, 14, 25, 0.7);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .hamburger span {
+      display: block;
+      width: 22px;
+      height: 2px;
+      background: var(--accent);
+      margin: 3px 0;
+    }
+
+    .menu-title {
+      font-size: 0.95rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-2);
+    }
+
+    .settings-list {
+      display: grid;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .settings-list[hidden] {
+      display: none;
+    }
+
+    .settings-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(9, 12, 22, 0.6);
+      border: 1px solid rgba(249, 181, 255, 0.15);
+    }
+
+    .main-area {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 260px 1fr 260px;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .resources {
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .resource {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(12, 16, 30, 0.7);
+      border: 1px solid rgba(102, 245, 255, 0.2);
+    }
+
+    .resource h4 {
+      font-size: 0.95rem;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .resource p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .station-field {
+      position: relative;
+      border-radius: 24px;
+      background: radial-gradient(circle at 30% 20%, rgba(102, 245, 255, 0.2), transparent 45%),
+        radial-gradient(circle at 70% 80%, rgba(249, 181, 255, 0.2), transparent 50%),
+        rgba(8, 12, 22, 0.9);
+      border: 1px solid rgba(102, 245, 255, 0.2);
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    .map-grid {
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(rgba(102, 245, 255, 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(102, 245, 255, 0.12) 1px, transparent 1px);
+      background-size: 60px 60px;
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    .stations {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      height: 100%;
+      position: relative;
+      z-index: 1;
+    }
+
+    .station-card {
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(11, 16, 30, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid;
+      gap: 8px;
+      min-height: 120px;
+    }
+
+    .station-card span {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .station-card h5 {
+      font-size: 1rem;
+      color: #ffffff;
+    }
+
+    .station-card button {
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(120deg, rgba(102, 245, 255, 0.7), rgba(249, 181, 255, 0.7));
+      color: #06101d;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .station-card.locked {
+      opacity: 0.6;
+    }
+
+    .station-card.locked button {
+      background: rgba(100, 110, 140, 0.4);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .right-panel {
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+
+    .milestone {
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(12, 16, 30, 0.7);
+      border: 1px solid rgba(102, 245, 255, 0.2);
+    }
+
+    .milestone h4 {
+      font-size: 0.95rem;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .milestone p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .bottom-bar {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .status {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .rules-button {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid rgba(249, 181, 255, 0.4);
+      background: rgba(12, 16, 30, 0.7);
+      color: var(--accent-2);
+      font-size: 1.4rem;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+    }
+
+    .rules-panel {
+      position: absolute;
+      right: 24px;
+      bottom: 90px;
+      width: 260px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(10, 14, 26, 0.95);
+      border: 1px solid rgba(249, 181, 255, 0.35);
+      font-size: 0.82rem;
+      color: var(--muted);
+      box-shadow: 0 18px 30px rgba(5, 8, 20, 0.6);
+    }
+
+    .rules-panel h4 {
+      color: var(--accent-2);
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
+    .rules-panel[hidden] {
+      display: none;
+    }
+
+    @media (max-width: 1100px) {
+      .game-shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr auto;
+        height: auto;
+      }
+
+      .top-bar,
+      .main-area {
+        grid-template-columns: 1fr;
+      }
+
+      .stations {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .rules-panel {
+        position: static;
+        width: 100%;
+        margin-top: 12px;
+      }
+
+      .bottom-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <header class="top-bar">
+      <section class="panel leaderboard">
+        <h3>Leaderboard</h3>
+        <ol>
+          <li><span>1. NovaNet</span><strong>92.3k</strong></li>
+          <li><span>2. FluxForge</span><strong>77.1k</strong></li>
+          <li><span>3. IonCrew</span><strong>63.8k</strong></li>
+          <li><span>4. Starling</span><strong>58.4k</strong></li>
+        </ol>
+      </section>
+      <div class="game-title">Idle Station Manager</div>
+      <section class="panel menu-panel">
+        <div class="menu-header">
+          <span class="menu-title">Menu</span>
+          <button class="hamburger" aria-label="Open menu" aria-expanded="true" aria-controls="settings-list">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+        <ul class="settings-list" id="settings-list">
+          <li><span>Audio</span><strong>On</strong></li>
+          <li><span>Visual</span><strong>Ultra</strong></li>
+          <li><span>Music</span><strong>Chillwave</strong></li>
+          <li><span>Main Menu</span><strong>Return</strong></li>
+        </ul>
+      </section>
+    </header>
+
+    <section class="main-area">
+      <aside class="panel resources">
+        <div class="resource">
+          <h4>Credits</h4>
+          <p>+245 / min · 18.4k stored</p>
+        </div>
+        <div class="resource">
+          <h4>Energy</h4>
+          <p>+120 / min · 8.7k stored</p>
+        </div>
+        <div class="resource">
+          <h4>Research</h4>
+          <p>+64 / min · 2.1k stored</p>
+        </div>
+        <div class="resource">
+          <h4>Fleet</h4>
+          <p>7 ships active · 4 docked</p>
+        </div>
+      </aside>
+
+      <section class="station-field">
+        <div class="map-grid" aria-hidden="true"></div>
+        <div class="stations">
+          <article class="station-card">
+            <span>Unlocked</span>
+            <h5>Command Nexus</h5>
+            <button>Upgrade</button>
+          </article>
+          <article class="station-card">
+            <span>Unlocked</span>
+            <h5>Power Core</h5>
+            <button>Upgrade</button>
+          </article>
+          <article class="station-card">
+            <span>Unlocked</span>
+            <h5>Trade Dock</h5>
+            <button>Upgrade</button>
+          </article>
+          <article class="station-card">
+            <span>Unlocked</span>
+            <h5>Bio Lab</h5>
+            <button>Upgrade</button>
+          </article>
+          <article class="station-card">
+            <span>Unlocked</span>
+            <h5>Drone Bay</h5>
+            <button>Upgrade</button>
+          </article>
+          <article class="station-card locked">
+            <span>Unlock at 25k</span>
+            <h5>Quantum Foundry</h5>
+            <button>Locked</button>
+          </article>
+          <article class="station-card locked">
+            <span>Unlock at 40k</span>
+            <h5>Stellar Observatory</h5>
+            <button>Locked</button>
+          </article>
+          <article class="station-card locked">
+            <span>Unlock at 65k</span>
+            <h5>AI Habitat</h5>
+            <button>Locked</button>
+          </article>
+          <article class="station-card locked">
+            <span>Unlock at 90k</span>
+            <h5>Wormhole Gate</h5>
+            <button>Locked</button>
+          </article>
+          <article class="station-card locked">
+            <span>Unlock at 120k</span>
+            <h5>Celestial Forge</h5>
+            <button>Locked</button>
+          </article>
+        </div>
+      </section>
+
+      <aside class="panel right-panel">
+        <div class="milestone">
+          <h4>Objectives</h4>
+          <p>Reach 50k credits to unlock the Quantum Foundry and automate the core loop.</p>
+        </div>
+        <div class="milestone">
+          <h4>Automation</h4>
+          <p>Assign 3 drones to the Power Core to increase energy output by 25%.</p>
+        </div>
+        <div class="milestone">
+          <h4>Shipments</h4>
+          <p>Trade Dock dispatches a shipment every 2 minutes while idle.</p>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="bottom-bar">
+      <div class="status">Idle time bonus: x1.6 · Next unlock in 4m 22s</div>
+      <button class="rules-button" aria-label="View rules" aria-expanded="true" aria-controls="rules-panel">?</button>
+    </footer>
+
+    <div class="rules-panel" id="rules-panel">
+      <h4>Rules</h4>
+      <p>Upgrade stations to increase passive income, unlock automation at milestones, and keep the fleet supplied to maintain multipliers.</p>
+    </div>
+  </main>
+  <script>
+    const menuButton = document.querySelector(".hamburger");
+    const settingsList = document.querySelector("#settings-list");
+    const rulesButton = document.querySelector(".rules-button");
+    const rulesPanel = document.querySelector("#rules-panel");
+
+    menuButton?.addEventListener("click", () => {
+      const isExpanded = menuButton.getAttribute("aria-expanded") === "true";
+      menuButton.setAttribute("aria-expanded", String(!isExpanded));
+      settingsList.hidden = isExpanded;
+    });
+
+    rulesButton?.addEventListener("click", () => {
+      const isExpanded = rulesButton.getAttribute("aria-expanded") === "true";
+      rulesButton.setAttribute("aria-expanded", String(!isExpanded));
+      rulesPanel.hidden = isExpanded;
+    });
+  </script>
+</body>
+</html>
